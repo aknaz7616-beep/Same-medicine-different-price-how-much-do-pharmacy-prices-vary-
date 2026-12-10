@@ -1,8 +1,8 @@
-"""Парсеры страниц товаров трёх онлайн-аптек: aptekaplus.kz, aurma.kz, europharma.kz.
+"""Product page parsers for three online pharmacies: aptekaplus.kz, aurma.kz, europharma.
 
-Каждый парсер берёт URL товара и возвращает словарь (одна строка будущей таблицы).
-Все словари имеют одинаковые ключи (COLUMNS), поэтому их легко сложить в DataFrame.
-Если страница не разобралась, строка всё равно возвращается, но с заполненным error.
+Each parser takes a product URL and returns a dict (one row of the future table).
+All dicts have the same keys (COLUMNS), so they are easy to put into a DataFrame.
+If a page cannot be parsed, a row is still returned, with error filled in.
 """
 import re
 import json
@@ -13,9 +13,9 @@ import requests
 from bs4 import BeautifulSoup
 
 HEADERS = {"User-Agent": "INF304-student-project (SDU)"}
-DELAY = 1          # секунд между запросами к ОДНОМУ сайту (правило курса: не меньше 1 с)
+DELAY = 1          # seconds between requests to ONE site (at least 1 s)
 TIMEOUT = 20
-RETRIES = 2        # сколько раз повторить запрос при сетевой ошибке или 5xx
+RETRIES = 2        # how many times to retry on a network error 
 
 COLUMNS = ["run_id", "scraped_at", "pharmacy", "brand_key", "url", "http_status",
            "name", "price", "currency", "availability", "active_substance",
@@ -28,7 +28,7 @@ def _now():
 
 
 def _row(pharmacy, url, **kw):
-    """Пустая строка со всеми колонками + то, что передали."""
+    """Empty row with all columns + the given values."""
     r = {c: None for c in COLUMNS}
     r.update(pharmacy=pharmacy, url=url, scraped_at=_now())
     r.update(kw)
@@ -36,7 +36,7 @@ def _row(pharmacy, url, **kw):
 
 
 def get(session, url):
-    """GET с паузой и повтором. Пауза идёт после КАЖДОГО запроса."""
+    """GET with a pause and retries. The pause follows EVERY request"""
     last_exc = None
     for attempt in range(RETRIES + 1):
         try:
@@ -53,10 +53,10 @@ def get(session, url):
 
 
 def _product_ld(soup):
-    """Ищет блок <script type="application/ld+json"> с @type = Product."""
+    """Finds the <script type="application/ld+json"> block with @type = Product."""
     for t in soup.find_all("script", type="application/ld+json"):
         try:
-            # strict=False: в описаниях бывают "сырые" переносы строк и табы
+            #  strict=False: descriptions may contain raw line breaks and tabs
             d = json.loads(t.string or t.get_text() or "", strict=False)
         except Exception:
             continue
@@ -70,7 +70,7 @@ def _product_ld(soup):
 
 
 def _diag(r, soup):
-    """Короткая подсказка для ошибки: куда реально привёл запрос и что за страница."""
+    """Short hint for an error: where the request really ended up and what page it is"""
     title = soup.title.get_text(strip=True)[:60] if soup.title else None
     n_ld = len(soup.find_all("script", type="application/ld+json"))
     return f"final_url={r.url} | title={title} | ld_json_blocks={n_ld}"
@@ -82,7 +82,7 @@ def _offer(d):
 
 
 def _name_of(x):
-    """brand / manufacturer бывают строкой или словарём {"name": ...}."""
+    """brand / manufacturer can be a string or a dict {"name": ...}."""
     if isinstance(x, dict):
         x = x.get("name")
     return x.strip() if isinstance(x, str) else x
@@ -117,8 +117,8 @@ def parse_aurma(session, url):
     soup = BeautifulSoup(r.text, "html.parser")
     d = _product_ld(soup)
     if d is None:
-        # Страница есть, но без блока Product (обычно товара нет в наличии):
-        # сохраняем название из h1, цену оставляем пустой.
+        # The page exists but has no Product block (usually out of stock):
+        # keep the name from h1, leave the price empty.
         h1 = soup.h1.get_text(strip=True) if soup.h1 else None
         return _row("aurma", url, http_status=r.status_code, name=h1,
                     availability="no product block", city="Алматы",
@@ -165,7 +165,7 @@ PARSERS = {"aptekaplus": parse_aptekaplus,
 
 
 def scrape(session, pharmacy, url):
-    """Никогда не падает: при любой ошибке возвращает строку с error."""
+    """Never crashes: on any error returns a row with error."""
     try:
         return PARSERS[pharmacy](session, url)
     except Exception as e:

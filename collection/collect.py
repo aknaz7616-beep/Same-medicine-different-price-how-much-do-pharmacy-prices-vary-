@@ -1,17 +1,11 @@
-"""Сбор цен по списку наблюдения (watchlist) — один запуск = один срез цен.
+"""Price collection for the watchlist: one run = one price snapshot.
+What one run does:
+  * reads data/raw/watchlist.csv (pharmacy, brand_key, url);
+  * queries the three pharmacies IN PARALLEL (one thread per site),
+    but requests to one site go strictly one after another with a DELAY pause;
+  * writes every row at once to SQLite data/raw/prices.sqlite (table prices);
+  * at the end exports the whole table to data/raw/prices_raw.csv.
 
-Запуск из корня проекта:
-    python collection/collect.py            # один сбор (утро или вечер)
-    python collection/collect.py --build    # пересобрать watchlist.csv из списков URL
-
-Что делает один запуск:
-  * читает data/raw/watchlist.csv (аптека, brand_key, url);
-  * опрашивает три аптеки ПАРАЛЛЕЛЬНО (по одному потоку на сайт),
-    но внутри одного сайта запросы идут строго по очереди с паузой DELAY;
-  * каждую строку сразу пишет в SQLite data/raw/prices.sqlite (таблица prices);
-  * в конце выгружает всю таблицу в data/raw/prices_raw.csv.
-run_id = дата + слот (AM до 15:00, PM после). Если запуск прервался,
-повторный запуск с тем же run_id докачает только то, что ещё не собрано.
 """
 import os
 import re
@@ -36,9 +30,9 @@ WATCHLIST = os.path.join(RAW, "watchlist.csv")
 DB = os.path.join(RAW, "prices.sqlite")
 CSV = os.path.join(RAW, "prices_raw.csv")
 
-# ---------- 1. Список наблюдения ----------
+# 1.Watchlist
 
-# Первые слова URL, которые не являются названием препарата (слишком общие)
+# First URL words that are not a drug name (too generic)
 STOP = set("""akva alfa bebi doktor sirop sprey spirt zolotaya cink cinkovaya kyzyl
 vazelin perekis ammiak gorchichniki podorozhnika salicilovy streptocidovaya
 ihtiolovaya oxolinovaya teymurova glic nukleo perca alka angal trombo axon lidin
@@ -47,11 +41,11 @@ dutas kestin shalfey zvezdochka spasatel""".split())
 
 def _slug(url):
     s = url.rstrip("/").split("/")[-1]
-    return re.sub(r"^\d+-", "", s)          # у aurma в начале slug стоит id: 1207-paratsetamol
+    return re.sub(r"^\d+-", "", s)         
 
 
 def brand_key(url):
-    """Первое слово slug, приведённое к одной транслитерации (ts->c, ks->x, ...)."""
+    
     s = _slug(url).split("-")[0].lower()
     for a, b in [("ts", "c"), ("ks", "x"), ("kh", "h"), ("yy", "y"), ("iy", "y")]:
         s = s.replace(a, b)
@@ -59,9 +53,9 @@ def brand_key(url):
 
 
 def build_watchlist():
-    """Берём препараты из лекарственных категорий europharma и ищем такие же
-    названия (по первому слову URL) в aurma и aptekaplus. Остаются только названия,
-    которые есть во всех трёх аптеках."""
+    """Take drugs from the europharma medicine categories and find the same
+    names (by the first URL word) in aurma and aptekaplus. Only names that exist
+    in all three pharmacies are kept"""
     lists = {}
     for ph in ["europharma", "aurma", "aptekaplus"]:
         with open(os.path.join(URLS, f"{ph}_urls.txt"), encoding="utf-8") as f:
@@ -82,7 +76,7 @@ def build_watchlist():
     return wl
 
 
-# ---------- 2. Один запуск сбора ----------
+# 2.One collection run
 
 def current_run_id(now=None):
     now = now or datetime.now()
@@ -105,8 +99,8 @@ def _done_urls(run_id):
 
 
 def _worker(pharmacy, items, run_id, out):
-    """Поток одной аптеки: только скачивает и кладёт строки в очередь out.
-    В базу потоки НЕ пишут: пишет один главный поток (иначе 'database is locked')."""
+    """Thread for one pharmacy: only downloads pages and puts rows into the queue out.
+    Threads do NOT write to the database: one main thread writes (otherwise 'database is locked')"""
     session = requests.Session()
     for key, url in items:
         row = scraper.scrape(session, pharmacy, url)
@@ -116,7 +110,7 @@ def _worker(pharmacy, items, run_id, out):
 
 
 def run_once(run_id=None, limit=None):
-    """Собрать цены по всему watchlist. limit = N URL на аптеку (для теста)."""
+    """Collect prices for the whole watchlist. limit = N URLs per pharmacy for a test."""
     run_id = run_id or current_run_id()
     wl = pd.read_csv(WATCHLIST)
     done = _done_urls(run_id)
@@ -136,7 +130,7 @@ def run_once(run_id=None, limit=None):
     for t in threads:
         t.start()
 
-    # Единственный писатель в SQLite: каждую строку сразу сохраняем и фиксируем
+    # The only SQLite writer: every row is saved and committed at once
     con = _connect()
     ph = ",".join("?" * len(scraper.COLUMNS))
     counter = defaultdict(int)
