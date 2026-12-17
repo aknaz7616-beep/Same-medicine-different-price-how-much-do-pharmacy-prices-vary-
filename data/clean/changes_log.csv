@@ -1,0 +1,16 @@
+﻿step,rows_before,rows_after,rows_affected,comment
+2. type conversion,45279,45279,0,"price->float, scraped_at->datetime, run_date/slot from run_id, category dtypes"
+3.1 remove scraper errors,45279,45255,24,non-empty `error` (timeouts / connection errors)
+"3.2 remove duplicates (run_id, url)",45255,45255,0,keep first occurrence
+3.3 remove currency != KZT,45255,45255,0,empty currency kept (rows without price)
+3.4 rows without price (kept only in availability_clean),45255,45255,8058,"excluded from prices_clean, kept for availability analysis"
+4. availability -> 3 values,45255,45255,15322,rows mapped to 'unknown'
+5. text cleaning,45255,45255,34544,"name_clean, active_substance_clean, manufacturer_clean, country_clean, category_clean"
+6. regex features,45255,45255,31326,"rows with a recognised dose; also pack_qty, pack_size, dosage_form"
+7. product_key,45255,45255,182,rows WITHOUT a product_key (cannot be matched)
+8. category / country fill,45255,45255,18223,rows where category was filled by URL or brand_key
+9. price_per_unit,45255,45255,28455,priced rows with price_per_unit
+10. impossible prices removed,45255,45255,22,price <= 0 or < 2% of the product median; row kept for availability only
+10b. weak name matches flagged,45255,45255,3438,rows flagged (kept): names across pharmacies look like different variants
+12. merge second source,45255,45255,3326,rows matched on inn+dose+qty
+13. final prices_clean,45255,37175,8080,rows without valid price left out
