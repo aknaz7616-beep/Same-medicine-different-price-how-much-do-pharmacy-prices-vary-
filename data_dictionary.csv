@@ -1,0 +1,84 @@
+﻿table,column,description,type,units,source
+raw,run_id,"Scraping run identifier, date + AM/PM",str,,scraper
+raw,scraped_at,Time when the page was scraped (ISO string),str,,scraper
+raw,pharmacy,Pharmacy: aptekaplus / aurma / europharma,str,,scraper
+raw,brand_key,"Search key of the medicine (~297 values, not unique per product)",str,,scraper
+raw,url,Product page URL,str,,aptekaplus/aurma/europharma
+raw,http_status,HTTP status of the page,float64,,scraper
+raw,name,Product name as on the site,str,,aptekaplus/aurma/europharma
+raw,price,Price of one package,float64,KZT,aptekaplus/aurma/europharma
+raw,currency,Currency of the price,str,,aptekaplus/aurma/europharma
+raw,availability,Raw availability (schema.org code or scraper note),str,,aptekaplus/aurma
+raw,active_substance,"Active substance (INN) as on the site, sometimes with 'Производитель: ...'",str,,aptekaplus/europharma
+raw,form_dosage,Form and dosage text (rare),str,,europharma
+raw,brand,Brand (aurma) / manufacturer (aptekaplus!),str,,aptekaplus/aurma
+raw,manufacturer,Manufacturer,str,,aurma
+raw,country,Country of the manufacturer,str,,aurma
+raw,category,Site category,str,,aurma
+raw,sku,Site product id,float64,,aptekaplus
+raw,gtin,Barcode (GTIN),str,,aurma
+raw,city,City of the pharmacy,str,,scraper
+raw,error,Scraper error text (empty if OK),str,,scraper
+prices_clean,run_id,"Scraping run identifier, date + AM/PM",str,,scraper
+prices_clean,run_date,Date of the run (from run_id),object,,computed
+prices_clean,slot,AM / PM (from run_id),str,,computed
+prices_clean,scraped_at,Time when the page was scraped (ISO string),datetime64[us],,scraper
+prices_clean,pharmacy,Pharmacy: aptekaplus / aurma / europharma,category,,scraper
+prices_clean,brand_key,"Search key of the medicine (~297 values, not unique per product)",str,,scraper
+prices_clean,url,Product page URL,str,,aptekaplus/aurma/europharma
+prices_clean,name,Product name as on the site,str,,aptekaplus/aurma/europharma
+prices_clean,name_clean,"Normalised name: lowercase, ё→е, №, spaces; aptekaplus tail removed",str,,computed
+prices_clean,brand_name_clean,First two words of name_clean before the dose (fallback for product_key),str,,computed
+prices_clean,inn,"Active substance used for matching (lowercase, combinations sorted, joined with +)",str,,computed
+prices_clean,inn_source,Where inn comes from: active_substance / name_tail / brand_key_lookup,str,,computed
+prices_clean,active_substance_clean,"Cleaned active_substance ('Нет', 'Производитель: ...' removed)",str,,computed
+prices_clean,manufacturer_clean,"Normalised manufacturer (aurma: manufacturer, aptekaplus: brand column)",str,,computed
+prices_clean,country_clean,"Country (English name) with unified spelling, filled via URL / brand_key when unambiguous",str,,computed
+prices_clean,is_domestic,domestic (Kazakhstan) / imported / unknown,str,,computed
+prices_clean,category_clean,"Category (English name), filled via URL / brand_key when unambiguous, else 'unknown'",str,,computed
+prices_clean,dose_value,First dose number from the name,float64,dose_unit,computed
+prices_clean,dose_unit,"Unit of dose_value: mcg, mg, g, IU, U, %",str,,computed
+prices_clean,dose_key,"Normalised full dose (g → mg, with /5ml, /125mg etc.)",str,,computed
+prices_clean,pack_qty,"Quantity in the pack (№10, 10 шт)",float64,pieces,computed
+prices_clean,pack_size,Package volume / weight,float64,pack_unit,computed
+prices_clean,pack_unit,ml or g,str,,computed
+prices_clean,dosage_form,"Normalised dosage form (tablets, capsules, syrup, ...)",str,,computed
+prices_clean,dosage_form_source,name / lookup (copied from same brand_key + dose),str,,computed
+prices_clean,product_key,Generic key: inn (or brand) | dose | qty | size | form,str,,computed
+prices_clean,product_key_brand,Brand-level key: brand_key | dose | qty | size | form,str,,computed
+prices_clean,price,Price of one package,float64,KZT,aptekaplus/aurma/europharma
+prices_clean,currency,Currency of the price,category,,aptekaplus/aurma/europharma
+prices_clean,availability_clean,in_stock / out_of_stock / unknown,category,,computed
+prices_clean,unit_type,tablet (one piece) / ml / g,str,,computed
+prices_clean,price_per_unit,"Price per one piece, 1 ml or 1 g",float64,KZT per unit_type,computed
+prices_clean,pk_median,Median price of the product_key (≥ 3 observations),float64,KZT,computed
+prices_clean,price_vs_median,price / pk_median,float64,ratio,computed
+prices_clean,is_outlier,1 if outside Q1−1.5·IQR … Q3+1.5·IQR of its product_key,int64,0/1,computed
+prices_clean,suspect_matching_error,1 if price < 1/3 or > 3 × product median,int64,0/1,computed
+prices_clean,weak_name_match,"1 if names of the same product_key_brand differ in variant words or dose numbers across pharmacies (flag only, row kept)",int64,0/1,computed
+prices_clean,max_allowed_price,Maximum retail price from the MoH list (second source),float64,KZT,MoH RK
+prices_clean,price_vs_max_allowed,price / max_allowed_price,float64,ratio,computed
+prices_clean,is_generated,Always 0: no generated data,int64,0/1,computed
+availability_clean,run_id,"Scraping run identifier, date + AM/PM",str,,scraper
+availability_clean,run_date,Date of the run (from run_id),object,,computed
+availability_clean,slot,AM / PM (from run_id),str,,computed
+availability_clean,scraped_at,Time when the page was scraped (ISO string),datetime64[us],,scraper
+availability_clean,pharmacy,Pharmacy: aptekaplus / aurma / europharma,category,,scraper
+availability_clean,brand_key,"Search key of the medicine (~297 values, not unique per product)",str,,scraper
+availability_clean,url,Product page URL,str,,aptekaplus/aurma/europharma
+availability_clean,name,Product name as on the site,str,,aptekaplus/aurma/europharma
+availability_clean,name_clean,"Normalised name: lowercase, ё→е, №, spaces; aptekaplus tail removed",str,,computed
+availability_clean,product_key,Generic key: inn (or brand) | dose | qty | size | form,str,,computed
+availability_clean,price,Price of one package,float64,KZT,aptekaplus/aurma/europharma
+availability_clean,availability,Raw availability (schema.org code or scraper note),str,,aptekaplus/aurma
+availability_clean,availability_clean,in_stock / out_of_stock / unknown,category,,computed
+prices_wide,product_key,Generic key: inn (or brand) | dose | qty | size | form,str,,computed
+prices_wide,aptekaplus,Median price at aptekaplus over all runs,float64,KZT,computed
+prices_wide,aurma,Median price at aurma over all runs,float64,KZT,computed
+prices_wide,europharma,Median price at europharma over all runs,float64,KZT,computed
+prices_wide,n_pharmacies,Number of pharmacies with a price,int64,,computed
+prices_wide,min_price,Lowest pharmacy median,float64,KZT,computed
+prices_wide,max_price,Highest pharmacy median,float64,KZT,computed
+prices_wide,price_spread_pct,"(max − min) / min × 100, only if ≥ 2 pharmacies",float64,%,computed
+prices_wide,cheapest_pharmacy,Pharmacy with the lowest median price,str,,computed
+prices_wide,weak_name_match,"1 if names of the same product_key_brand differ in variant words or dose numbers across pharmacies (flag only, row kept)",int64,0/1,computed

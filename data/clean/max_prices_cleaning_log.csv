@@ -1,0 +1,5 @@
+﻿step,rows_before,rows_after,rows_affected
+"Loaded, Russian header row replaced with English names",2075,2075,0
+Removed rows without a maximum retail price,2075,2075,0
+Removed duplicate rows,2075,2075,0
+"Regex: dose, pack count, volume; ref_key built",2075,2075,1876
