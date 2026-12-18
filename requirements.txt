@@ -1,0 +1,30 @@
+# INF304 final project: same medicine, different price
+# Python 3.11 or newer (the notebooks were run with Python 3.14 and pandas 3)
+#
+# Install:  pip install -r requirements.txt
+#
+# Versions the whole chain (cleaning_max_prices_v1 -> cleaning -> analysis) was tested with:
+# pandas 3.0, numpy 2.5, scipy 1.18, scikit-learn 1.9, statsmodels 0.15, matplotlib 3.11, seaborn 0.13,
+# pyarrow 26, lxml 6.1, requests 2.34, beautifulsoup4 4.15
+
+# Data handling
+pandas>=3.0,<4
+numpy>=2.0
+pyarrow>=15          # saving prices_clean.parquet
+lxml>=5              # pd.read_html (second source download)
+
+# Analysis, visualisation, model
+scipy>=1.11
+statsmodels>=0.14
+scikit-learn>=1.5
+matplotlib>=3.8
+seaborn>=0.13
+
+# Data collection (collection/scraper.py, collection/collect.py)
+requests>=2.31
+beautifulsoup4>=4.12
+
+# Notebooks
+jupyterlab>=4
+ipykernel>=6
+nbconvert>=7
